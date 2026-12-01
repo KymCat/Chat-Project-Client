@@ -1,5 +1,5 @@
 .admin-shell {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--electron-titlebar-height, 0px));
   padding: 32px;
   color: #d8e8dc;
   background: #080c0a;

@@ -26,6 +26,11 @@ export interface GroupChatRoomResponse {
   lastMessageAt: string | null;
 }
 
+export interface ChatRoomPreviewResponse extends GroupChatRoomResponse {
+  type: "GROUP";
+  memberCount: number;
+}
+
 export interface DirectChatRoomResponse {
   roomId: number | null;
 }
@@ -137,6 +142,8 @@ export const chatRoomApi = {
   create: (request: ChatRoomCreateRequest) =>
     httpClient.post<ChatRoomCreateResponse>("/chat-rooms", request),
   getAll: () => httpClient.get<ChatRoomResponse[]>("/chat-rooms"),
+  getPreview: (roomId: number, signal?: AbortSignal) =>
+    httpClient.get<ChatRoomPreviewResponse>(`/chat-rooms/${roomId}`, { signal }),
   getAvailable: () =>
     httpClient.get<GroupChatRoomResponse[]>("/chat-rooms/available"),
   findDirect: (targetMemberId: number) => {
@@ -177,7 +184,7 @@ export const chatRoomApi = {
       `/chat-rooms/${roomId}/invite-links`,
     ),
   joinByInviteToken: (token: string) =>
-    httpClient.post<void>(
+    httpClient.post<number>(
       `/chat-rooms/invite-links/${encodeURIComponent(token)}/join`,
     ),
   deleteInviteLink: (roomId: number) =>

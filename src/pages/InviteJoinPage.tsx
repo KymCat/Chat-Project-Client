@@ -2,46 +2,33 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { chatRoomApi } from "../features/chat/api";
 import { ApiError } from "../shared/api/httpClient";
+import "../styles/chat.css";
 
 export function InviteJoinPage() {
   const { token } = useParams();
   const navigate = useNavigate();
-  const joinStartedRef = useRef(false);
+  const attemptRef = useRef<{ token: string; result: Promise<number> } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (joinStartedRef.current) return;
-    joinStartedRef.current = true;
-
     if (!token) {
       setError("초대 토큰이 없습니다.");
       return;
     }
 
     let active = true;
-    let navigationTimeoutId: number | undefined;
+    setError("");
+    // StrictMode의 Effect 재실행에서도 입장 요청은 한 번만 보내고 결과를 구독한다.
+    if (attemptRef.current?.token !== token) {
+      attemptRef.current = { token, result: chatRoomApi.joinByInviteToken(token) };
+    }
+    const result = attemptRef.current.result;
 
     const joinRoom = async () => {
       try {
-        const roomsBeforeJoin = await chatRoomApi.getAll();
-        const previousRoomIds = new Set(
-          roomsBeforeJoin.map((room) => room.roomId),
-        );
-
-        await chatRoomApi.joinByInviteToken(token);
-        const roomsAfterJoin = await chatRoomApi.getAll();
-        const joinedRoom = roomsAfterJoin.find(
-          (room) => !previousRoomIds.has(room.roomId),
-        );
-
+        const roomId = await result;
         if (!active) return;
-
-        const destination = joinedRoom
-          ? `/chat?room=${joinedRoom.roomId}`
-          : "/chat";
-        navigationTimeoutId = window.setTimeout(() => {
-          navigate(destination, { replace: true });
-        }, 650);
+        navigate(`/chat?tab=joined&room=${roomId}`, { replace: true });
       } catch (requestError) {
         if (!active) return;
         setError(
@@ -56,9 +43,6 @@ export function InviteJoinPage() {
 
     return () => {
       active = false;
-      if (navigationTimeoutId !== undefined) {
-        window.clearTimeout(navigationTimeoutId);
-      }
     };
   }, [navigate, token]);
 
@@ -74,7 +58,7 @@ export function InviteJoinPage() {
           </>
         ) : (
           <p className="invite-join-progress">
-            access granted<span aria-hidden="true">_</span>
+            초대 링크를 확인하고 있습니다<span aria-hidden="true">_</span>
           </p>
         )}
       </section>

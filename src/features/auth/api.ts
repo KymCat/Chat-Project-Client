@@ -40,6 +40,17 @@ export interface SocialReauthenticationStartRequest {
 }
 
 export const authApi = {
+  startDesktopOAuth: (codeChallenge: string, signal: AbortSignal) =>
+    httpClient.post<{ authorizationUrl: string }>("/auth/desktop/oauth/start", { codeChallenge }, {
+      authenticated: false,
+      retryOnUnauthorized: false,
+      signal,
+    }),
+  exchangeDesktopOAuthCode: (code: string, codeVerifier: string) =>
+    httpClient.post<string>("/auth/desktop/oauth/exchange", { code, codeVerifier }, {
+      authenticated: false,
+      retryOnUnauthorized: false,
+    }),
   login: (request: LoginRequest) =>
     httpClient.post<string>("/auth/login", request, { authenticated: false }),
   exchangeOAuthLoginCode: (request: OAuthLoginCodeExchangeRequest) =>

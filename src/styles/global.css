@@ -31,6 +31,13 @@
   --ui-avatar-message: clamp(3rem, 2.35vw, 3.75rem);
   --ui-avatar-composer: clamp(1.75rem, 1.35vw, 2.125rem);
   --ui-avatar-profile: clamp(4.5rem, 3.45vw, 5.5rem);
+  --app-viewport-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --app-viewport-height: 100dvh;
+  }
 }
 
 * {
@@ -49,6 +56,73 @@ body {
   min-height: 100vh;
   font-size: 16px;
   background: #121214;
+}
+
+body.electron-window {
+  --electron-titlebar-height: env(titlebar-area-height, 34px);
+  --app-viewport-height: calc(100dvh - var(--electron-titlebar-height));
+  padding-top: var(--electron-titlebar-height);
+}
+
+.electron-titlebar {
+  position: fixed;
+  z-index: 1400;
+  top: 0;
+  left: env(titlebar-area-x, 0px);
+  width: env(titlebar-area-width, 100%);
+  height: var(--electron-titlebar-height);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 14px;
+  border-bottom: 1px solid #263129;
+  color: #d8e8dc;
+  background: #0b0f11;
+  font: 600 0.75rem/1 var(--font-ui);
+  user-select: none;
+  app-region: drag;
+}
+
+.electron-titlebar-navigation {
+  display: flex;
+  gap: 2px;
+  app-region: no-drag;
+}
+
+.electron-titlebar-navigation button {
+  display: grid;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+}
+
+.electron-titlebar-navigation button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.electron-titlebar-navigation button:hover:not(:disabled) {
+  background: #202a24;
+}
+
+.electron-titlebar-navigation button:focus-visible {
+  outline: 1px solid #76d993;
+  outline-offset: -1px;
+}
+
+.electron-titlebar-navigation svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 button,
@@ -625,8 +699,7 @@ a {
 
 .loading-screen {
   display: grid;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-viewport-height);
   place-content: center;
   justify-items: center;
   color: #d8e8dc;
@@ -692,8 +765,7 @@ a {
 
 .chat-shell {
   display: flex;
-  height: 100vh;
-  height: 100dvh;
+  height: var(--app-viewport-height);
   min-height: 0;
   padding: 16px;
   gap: 16px;
@@ -2051,8 +2123,7 @@ a {
 /* Minimal authentication screen */
 .auth-scene {
   display: grid;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-viewport-height);
   padding: clamp(28px, 5vw, 64px) 20px;
   place-items: start center;
   overflow-x: hidden;
@@ -2776,8 +2847,7 @@ a {
 }
 
 .privacy-page {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-viewport-height);
   padding: clamp(24px, 4vw, 64px) 20px;
   color: #d8e8dc;
   background: #0b0f11;

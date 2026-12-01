@@ -12,7 +12,7 @@ interface MessageComposerProps {
   isConnected: boolean;
   isActiveRoomDeleted: boolean;
   isUploadingAttachment: boolean;
-  sendBlockedReason: string;
+  roomSendError: string;
   nickname: string;
   memberId: number | null;
   profileImageRevision: number;
@@ -26,7 +26,7 @@ export function MessageComposer({
   isConnected,
   isActiveRoomDeleted,
   isUploadingAttachment,
-  sendBlockedReason,
+  roomSendError,
   nickname,
   memberId,
   profileImageRevision,
@@ -38,21 +38,20 @@ export function MessageComposer({
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const isComposerDisabled = !activeRoom
     || !isConnected
-    || isActiveRoomDeleted
-    || Boolean(sendBlockedReason);
+    || isActiveRoomDeleted;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = message.trim();
-    if (!content || !onSend(content)) return;
+    if (isComposerDisabled || !content || !onSend(content)) return;
     setMessage("");
   };
 
   return (
     <footer className="composer-area">
-      {(sendBlockedReason || error) && (
+      {(error || roomSendError) && (
         <p className="chat-error" role="alert">
-          {sendBlockedReason || error}
+          {error || roomSendError}
         </p>
       )}
       <form className="message-composer" onSubmit={handleSubmit}>
@@ -77,11 +76,9 @@ export function MessageComposer({
           id="message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder={sendBlockedReason
-            ? "친구 관계가 해제되어 메시지를 보낼 수 없습니다"
-            : activeRoom
-              ? `${activeRoom.name ?? "Direct"}에 메시지 보내기`
-              : "채팅방을 선택해주세요"}
+          placeholder={activeRoom
+            ? `${activeRoom.name ?? "Direct"}에 메시지 보내기`
+            : "채팅방을 선택해주세요"}
           disabled={isComposerDisabled}
         />
         <button

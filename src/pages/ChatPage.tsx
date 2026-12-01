@@ -22,6 +22,8 @@ import { AttachmentMessageContent } from "../features/chat/AttachmentMessageCont
 import { ChatAvatar } from "../features/chat/ChatAvatar";
 import { MessageComposer } from "../features/chat/MessageComposer";
 import { MessageReportModal } from "../features/chat/MessageReportModal";
+import { ChatRoomPreviewModal } from "../features/chat/ChatRoomPreviewModal";
+import { InviteLinkInputModal } from "../features/chat/InviteLinkInputModal";
 import {
   chatRoomApi,
   type ChatErrorEvent,
@@ -413,6 +415,7 @@ export function ChatPage() {
   const [joiningRoomId, setJoiningRoomId] = useState<number | null>(null);
   const [joinRoomError, setJoinRoomError] = useState("");
   const [joinTargetRoom, setJoinTargetRoom] = useState<GroupChatRoomResponse | null>(null);
+  const [isInviteInputOpen, setIsInviteInputOpen] = useState(false);
   const [leaveTargetRoom, setLeaveTargetRoom] = useState<ChatRoomResponse | null>(null);
   const [isLeavingRoom, setIsLeavingRoom] = useState(false);
   const [leaveRoomError, setLeaveRoomError] = useState("");
@@ -1408,7 +1411,7 @@ export function ChatPage() {
 
         setChatSendErrorsByRoom((current) => ({
           ...current,
-          [chatError.roomId]: `${chatError.message} 메시지를 보내려면 먼저 친구 관계를 다시 맺어주세요.`,
+          [chatError.roomId]: `${chatError.message} 친구 요청이 수락됐다면 다시 보내주세요.`,
         }));
         if (activeRoomIdRef.current === chatError.roomId) {
           setError("");
@@ -1604,9 +1607,10 @@ export function ChatPage() {
 
   const handleSend = (content: string) => {
     try {
-      if (activeRoomId === null || chatSendErrorsByRoom[activeRoomId]) return false;
+      const connection = chatRef.current;
+      if (activeRoomId === null || !connection) return false;
 
-      chatRef.current?.send(activeRoomId, content);
+      connection.send(activeRoomId, content);
       setError("");
       return true;
     } catch (sendError) {
@@ -1626,7 +1630,6 @@ export function ChatPage() {
       !file
       || roomId === null
       || isUploadingAttachment
-      || chatSendErrorsByRoom[roomId]
     ) return;
 
     setPendingAttachment({
@@ -1646,10 +1649,6 @@ export function ChatPage() {
 
   const handleConfirmAttachment = async () => {
     if (!pendingAttachment || isUploadingAttachment) return;
-    if (chatSendErrorsByRoom[pendingAttachment.roomId]) {
-      setError(chatSendErrorsByRoom[pendingAttachment.roomId]);
-      return;
-    }
 
     setIsUploadingAttachment(true);
     setError("");
@@ -3242,6 +3241,18 @@ export function ChatPage() {
             <button
               className="open-create-room-button"
               type="button"
+              onClick={() => setIsInviteInputOpen(true)}
+              aria-label="초대 링크로 입장"
+              title="초대 링크로 입장"
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M8 12l4-4M7 14l-1 1a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M13 6l1-1a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <span className="dashboard-action-label">초대 링크로 입장</span>
+            </button>
+            <button
+              className="open-create-room-button"
+              type="button"
               onClick={handleOpenCreateRoomModal}
               aria-label="채팅방 생성 열기"
             >
@@ -4618,7 +4629,7 @@ export function ChatPage() {
           isConnected={isConnected}
           isActiveRoomDeleted={isActiveRoomDeleted}
           isUploadingAttachment={isUploadingAttachment}
-          sendBlockedReason={activeRoomSendError}
+          roomSendError={activeRoomSendError}
           nickname={nickname}
           memberId={memberId}
           profileImageRevision={profileImageRevision}
@@ -5970,53 +5981,22 @@ export function ChatPage() {
         )}
       </TerminalModalTransition>
 
-      <TerminalModalTransition
-        visible={Boolean(joinTargetRoom)}
-        className="join-room-modal"
-        onRequestClose={handleCloseJoinRoomModal}
-        dismissible={joiningRoomId === null}
-      >
-        {joinTargetRoom && (
-          <section
-            className="join-room-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="join-room-dialog-title"
-          >
-            <span className="join-room-symbol" aria-hidden="true">+</span>
-            <p className="eyebrow">$ room --join</p>
-            <h2 id="join-room-dialog-title">{joinTargetRoom.name}</h2>
-            <p className="join-room-description">
-              이 채팅방에 참여하시겠습니까?
-            </p>
-
-            {joinRoomError && (
-              <p className="join-room-error" role="alert">
-                {joinRoomError}
-              </p>
-            )}
-
-            <footer>
-              <button
-                className="cancel-join-room-button"
-                type="button"
-                onClick={handleCloseJoinRoomModal}
-                disabled={joiningRoomId !== null}
-              >
-                취소
-              </button>
-              <button
-                className="confirm-join-room-button"
-                type="button"
-                onClick={() => void handleJoinRoom(joinTargetRoom.roomId)}
-                disabled={joiningRoomId !== null}
-              >
-                {joiningRoomId !== null ? "참여 중..." : "참여하기"}
-              </button>
-            </footer>
-          </section>
-        )}
-      </TerminalModalTransition>
+      <ChatRoomPreviewModal
+        room={joinTargetRoom}
+        isJoining={joiningRoomId !== null}
+        joinError={joinRoomError}
+        onClose={handleCloseJoinRoomModal}
+        onJoin={(roomId) => void handleJoinRoom(roomId)}
+      />
+      {isInviteInputOpen && (
+        <InviteLinkInputModal
+          onClose={() => setIsInviteInputOpen(false)}
+          onSubmit={(token) => {
+            setIsInviteInputOpen(false);
+            navigate(`/invite/${encodeURIComponent(token)}`, { replace: true });
+          }}
+        />
+      )}
 
       <TerminalModalTransition
         visible={Boolean(leaveTargetRoom)}

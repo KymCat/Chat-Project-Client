@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../app/AuthProvider";
@@ -20,7 +20,7 @@ interface AuthFormProps {
 export function AuthForm({ mode }: AuthFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, signup } = useAuth();
+  const { login, signup, loginWithDesktopGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
@@ -28,8 +28,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const googleLoginController = useRef<AbortController | null>(null);
   const isSignup = mode === "signup";
   const redirectPath = getRedirectFromSearch(location.search);
+
+  useEffect(() => () => googleLoginController.current?.abort(), [mode]);
 
   useEffect(() => {
     setError("");
@@ -47,6 +51,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting || isGoogleSubmitting) return;
     setError("");
 
     if (isSignup && password !== passwordConfirm) {
@@ -79,9 +84,29 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
   };
 
-  const handleGoogleLogin = () => {
-    savePendingRedirect(redirectPath);
-    window.location.assign(`${API_BASE_URL}/oauth2/authorization/google`);
+  const handleGoogleLogin = async () => {
+    if (!window.desktopAuth) {
+      savePendingRedirect(redirectPath);
+      window.location.assign(`${API_BASE_URL}/oauth2/authorization/google`);
+      return;
+    }
+    const controller = new AbortController();
+    googleLoginController.current = controller;
+    setError("");
+    setIsGoogleSubmitting(true);
+    try {
+      await loginWithDesktopGoogle(controller.signal);
+      navigate(redirectPath, { replace: true });
+    } catch (requestError) {
+      if (!controller.signal.aborted) {
+        setError(requestError instanceof Error
+          ? requestError.message
+          : "Google 로그인을 완료하지 못했습니다. 다시 시도해주세요.");
+      }
+    } finally {
+      googleLoginController.current = null;
+      setIsGoogleSubmitting(false);
+    }
   };
 
   return (
@@ -107,6 +132,15 @@ export function AuthForm({ mode }: AuthFormProps) {
         <p className="form-notice" role="status">
           {notice}
         </p>
+      )}
+
+      {isGoogleSubmitting && (
+        <div className="form-notice" role="status">
+          기본 브라우저에서 Google 인증을 진행해주세요.
+          <button type="button" onClick={() => googleLoginController.current?.abort()}>
+            로그인 취소
+          </button>
+        </div>
       )}
 
       <div className={isSignup ? "form-row" : "form-row is-login"}>
@@ -220,7 +254,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               ? "primary-button signup-submit-button"
               : "primary-button login-submit-button"}
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isGoogleSubmitting}
             aria-label={isSignup
               ? (isSubmitting ? "계정 생성 중" : "계정 만들기")
               : (isSubmitting ? "로그인 중" : "로그인")}
@@ -252,7 +286,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               className="oauth-button google-login-button"
               type="button"
               onClick={handleGoogleLogin}
-              disabled={isSubmitting || isSignup}
+              disabled={isSubmitting || isGoogleSubmitting || isSignup}
               aria-label="구글로 로그인"
               tabIndex={isSignup ? -1 : 0}
           >

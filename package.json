@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
+    "electron:dev": "electron .",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
@@ -21,6 +23,7 @@
     "@types/react-dom": "^19.2.2",
     "@types/sockjs-client": "^1.5.4",
     "@vitejs/plugin-react": "^5.0.4",
+    "electron": "45.5.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.9"
   }

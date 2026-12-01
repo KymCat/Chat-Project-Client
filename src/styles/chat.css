@@ -1,8 +1,7 @@
 .chat-shell {
   display: flex;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  height: var(--app-viewport-height);
   min-height: 0;
   padding: 0;
   gap: 0;
@@ -2918,7 +2917,7 @@
 
 .invite-join-page {
   display: grid;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--electron-titlebar-height, 0px));
   padding: 20px;
   place-items: center;
   color: #d8e8dc;
@@ -7234,8 +7233,7 @@
 
 /* Single terminal viewport: dashboard and chat replace each other. */
 .chat-shell.chat-view-active {
-  height: 100vh;
-  height: 100dvh;
+  height: var(--app-viewport-height);
   min-height: 0;
   overflow: hidden;
 }
@@ -8660,8 +8658,7 @@
 }
 
 .account-settings-shell {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-viewport-height);
   padding: clamp(28px, 5vw, 64px) 20px;
   color: #d8e8dc;
   background: #0a0e0c;
