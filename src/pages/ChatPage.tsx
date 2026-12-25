@@ -173,6 +173,7 @@ const messageAvatarColorClasses = [
 ] as const;
 
 const ROOM_AVATARS_PER_PAGE = 10;
+const EMAIL_VERIFICATION_REQUIRED_MESSAGE = "이메일 인증이 필요합니다.";
 
 function getMessageAvatarColorClass(senderId: number | null) {
   const colorIndex = Math.abs(senderId ?? 0) % messageAvatarColorClasses.length;
@@ -415,6 +416,7 @@ export function ChatPage() {
   const [joiningRoomId, setJoiningRoomId] = useState<number | null>(null);
   const [joinRoomError, setJoinRoomError] = useState("");
   const [joinTargetRoom, setJoinTargetRoom] = useState<GroupChatRoomResponse | null>(null);
+  const [isEmailVerificationOpen, setIsEmailVerificationOpen] = useState(false);
   const [isInviteInputOpen, setIsInviteInputOpen] = useState(false);
   const [leaveTargetRoom, setLeaveTargetRoom] = useState<ChatRoomResponse | null>(null);
   const [isLeavingRoom, setIsLeavingRoom] = useState(false);
@@ -514,7 +516,6 @@ export function ChatPage() {
   const pendingHistoryScrollRef = useRef<PendingHistoryScroll | null>(null);
   const shouldScrollToBottomRef = useRef(true);
   const memberRequestIdRef = useRef(0);
-  const emailVerificationAreaRef = useRef<HTMLDivElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const lastRoomAvatarWheelAtRef = useRef(0);
@@ -1865,14 +1866,7 @@ export function ChatPage() {
 
   const handleOpenEmailVerification = () => {
     handleCloseJoinRoomModal();
-    window.requestAnimationFrame(() => {
-      const area = emailVerificationAreaRef.current;
-      if (!area) return;
-
-      area.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
-      const sendButton = area.querySelector<HTMLButtonElement>(".verification-request-button:not(:disabled)");
-      (sendButton ?? area).focus({ preventScroll: true });
-    });
+    setIsEmailVerificationOpen(true);
   };
 
   const handleOpenLeaveRoomModal = () => {
@@ -3349,8 +3343,16 @@ export function ChatPage() {
         </nav>
 
         {!emailVerified && (
-          <div className="email-verification-area" ref={emailVerificationAreaRef} tabIndex={-1}>
-            <EmailVerificationPanel />
+          <div className="email-verification-area">
+            <p>채팅방에 참여하려면 이메일을 인증해주세요.</p>
+            <button
+              type="button"
+              className="verification-request-button"
+              aria-haspopup="dialog"
+              onClick={handleOpenEmailVerification}
+            >
+              이메일 인증하기
+            </button>
           </div>
         )}
 
@@ -3369,7 +3371,8 @@ export function ChatPage() {
             {isLoadingRooms && (
               <p className="room-list-status">채팅방을 불러오는 중...</p>
             )}
-            {!isLoadingRooms && roomListError && (
+            {!isLoadingRooms && roomListError
+              && (emailVerified || roomListError !== EMAIL_VERIFICATION_REQUIRED_MESSAGE) && (
               <div className="room-list-error" role="alert">
                 <p>{roomListError}</p>
                 <button type="button" onClick={() => void loadRooms()}>
@@ -3509,7 +3512,8 @@ export function ChatPage() {
           {isLoadingAvailableRooms && (
             <p className="room-list-status">참여 가능한 방을 불러오는 중...</p>
           )}
-          {!isLoadingAvailableRooms && availableRoomError && (
+          {!isLoadingAvailableRooms && availableRoomError
+            && (emailVerified || availableRoomError !== EMAIL_VERIFICATION_REQUIRED_MESSAGE) && (
             <div className="room-list-error" role="alert">
               <p>{availableRoomError}</p>
               <button type="button" onClick={() => void loadAvailableRooms()}>
@@ -6004,6 +6008,12 @@ export function ChatPage() {
         onJoin={(roomId) => void handleJoinRoom(roomId)}
         onVerifyEmail={emailVerified ? undefined : handleOpenEmailVerification}
       />
+      {!emailVerified && (
+        <EmailVerificationPanel
+          visible={isEmailVerificationOpen}
+          onClose={() => setIsEmailVerificationOpen(false)}
+        />
+      )}
       {isInviteInputOpen && (
         <InviteLinkInputModal
           onClose={() => setIsInviteInputOpen(false)}

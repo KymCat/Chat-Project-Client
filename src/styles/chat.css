@@ -6048,23 +6048,45 @@
 }
 
 .email-verification-area {
+  display: flex;
   width: min(100%, 1280px);
   margin: 0 auto;
   padding: 10px clamp(20px, 5vw, 72px) 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
   background: #0b0f11;
 }
 
-.email-verification {
+.email-verification-area p {
+  margin: 0;
+  color: #d8e8dc;
+  font-size: 12px;
+}
+
+.email-verification-area .verification-request-button {
+  min-height: 32px;
+}
+
+.email-verification-dialog .email-verification {
   max-width: none;
-  padding: 14px 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
   border: 0;
-  border-top: 1px solid #202722;
-  border-bottom: 1px solid #202722;
   border-radius: 0;
   color: #d8e8dc;
   background: transparent;
   box-shadow: none;
   font-family: inherit;
+  text-align: left;
+}
+
+.email-verification-dialog .verification-request-button {
+  justify-self: start;
+}
+
+.email-verification-dialog > footer {
+  grid-template-columns: 1fr;
 }
 
 .email-verification-copy h2 {

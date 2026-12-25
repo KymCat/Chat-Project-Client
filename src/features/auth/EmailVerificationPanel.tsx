@@ -1,11 +1,12 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../../app/AuthProvider";
 import { ApiError } from "../../shared/api/httpClient";
+import { TerminalModalTransition } from "../../shared/ui/TerminalModalTransition";
 import { authApi } from "./api";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export function EmailVerificationPanel() {
+export function EmailVerificationPanel({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { refreshSession } = useAuth();
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
@@ -55,6 +56,7 @@ export function EmailVerificationPanel() {
     try {
       await authApi.confirmEmailVerification({ code });
       await refreshSession();
+      onClose();
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -62,8 +64,8 @@ export function EmailVerificationPanel() {
     }
   };
 
-  return (
-    <section className="email-verification" aria-labelledby="email-verification-title">
+  const form = (
+    <div className="email-verification">
       <div className="email-verification-copy">
         <p className="eyebrow">$ auth --verify-email</p>
         <h2 id="email-verification-title">이메일을 인증해주세요.</h2>
@@ -108,7 +110,36 @@ export function EmailVerificationPanel() {
 
       {message && <p className="verification-message" role="status">{message}</p>}
       {error && <p className="verification-error" role="alert">{error}</p>}
-    </section>
+    </div>
+  );
+
+  return (
+    <TerminalModalTransition
+      visible={visible}
+      className="join-room-modal"
+      onRequestClose={onClose}
+      dismissible={!isConfirming}
+    >
+      <section
+        className="join-room-dialog email-verification-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="email-verification-title"
+      >
+        {form}
+        <footer>
+          <button
+            type="button"
+            className="cancel-join-room-button"
+            onClick={onClose}
+            disabled={isConfirming}
+            autoFocus
+          >
+            닫기
+          </button>
+        </footer>
+      </section>
+    </TerminalModalTransition>
   );
 }
 
