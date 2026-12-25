@@ -99,12 +99,10 @@ export function ProtectedRoute() {
     const requestedPath = hasPostLogoutNotice()
       ? "/chat"
       : `${location.pathname}${location.search}`;
-    return (
-      <Navigate
-        to={`/login?redirect=${encodeURIComponent(requestedPath)}`}
-        replace
-      />
-    );
+    const loginPath = requestedPath === "/chat"
+      ? "/login"
+      : `/login?redirect=${encodeURIComponent(requestedPath)}`;
+    return <Navigate to={loginPath} replace />;
   }
 
   return (
