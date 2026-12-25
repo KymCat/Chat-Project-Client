@@ -3348,6 +3348,12 @@ export function ChatPage() {
           </button>
         </nav>
 
+        {!emailVerified && (
+          <div className="email-verification-area" ref={emailVerificationAreaRef} tabIndex={-1}>
+            <EmailVerificationPanel />
+          </div>
+        )}
+
         <AnimatePresence initial={false} mode="wait">
         {activeGalleryTab === "joined" && (
           <motion.section
@@ -4263,10 +4269,6 @@ export function ChatPage() {
             )}
           </section>
         )}
-
-        <div className="email-verification-area" ref={emailVerificationAreaRef} tabIndex={-1}>
-          {!emailVerified && <EmailVerificationPanel />}
-        </div>
 
         <div className="message-list-shell">
           <div

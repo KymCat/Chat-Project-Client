@@ -6048,7 +6048,9 @@
 }
 
 .email-verification-area {
-  padding: 10px 0 0;
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 10px clamp(20px, 5vw, 72px) 0;
   background: #0b0f11;
 }
 
