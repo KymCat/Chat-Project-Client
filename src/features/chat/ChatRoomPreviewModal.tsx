@@ -8,6 +8,7 @@ interface ChatRoomPreviewModalProps {
   joinError: string;
   onClose: () => void;
   onJoin: (roomId: number) => void;
+  onVerifyEmail?: () => void;
 }
 
 function formatLastMessageTime(value: string, now: number) {
@@ -18,7 +19,14 @@ function formatLastMessageTime(value: string, now: number) {
   return new Date(value).toLocaleString("ko-KR");
 }
 
-export function ChatRoomPreviewModal({ room, isJoining, joinError, onClose, onJoin }: ChatRoomPreviewModalProps) {
+export function ChatRoomPreviewModal({
+  room,
+  isJoining,
+  joinError,
+  onClose,
+  onJoin,
+  onVerifyEmail,
+}: ChatRoomPreviewModalProps) {
   const [preview, setPreview] = useState<ChatRoomPreviewResponse | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -63,17 +71,23 @@ export function ChatRoomPreviewModal({ room, isJoining, joinError, onClose, onJo
                 <p>참여 인원 {currentPreview.memberCount}명</p>
                 <p>최근 메시지: {currentPreview.lastMessageAt
                   ? formatLastMessageTime(currentPreview.lastMessageAt, now) : "아직 메시지가 없습니다."}</p>
-                <p>이 채팅방에 입장하시겠습니까?</p>
+                <p>{onVerifyEmail ? "이메일 인증을 마친 후 채팅방에 참여할 수 있습니다." : "이 채팅방에 입장하시겠습니까?"}</p>
               </>
             )}
           </div>
           {(error || joinError) && <p className="join-room-error" role="alert">{error || joinError}</p>}
           <footer>
             <button className="cancel-join-room-button" type="button" onClick={onClose} disabled={isJoining}>취소</button>
-            <button className="confirm-join-room-button" type="button" onClick={() => onJoin(room.roomId)}
-              disabled={isJoining || isLoading || !currentPreview || Boolean(error)}>
-              {isJoining ? "입장 중..." : "입장"}
-            </button>
+            {onVerifyEmail ? (
+              <button className="confirm-join-room-button" type="button" onClick={onVerifyEmail} disabled={isJoining}>
+                이메일 인증하기
+              </button>
+            ) : (
+              <button className="confirm-join-room-button" type="button" onClick={() => onJoin(room.roomId)}
+                disabled={isJoining || isLoading || !currentPreview || Boolean(error)}>
+                {isJoining ? "입장 중..." : "입장"}
+              </button>
+            )}
           </footer>
         </section>
       )}

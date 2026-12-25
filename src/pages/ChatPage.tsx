@@ -514,6 +514,7 @@ export function ChatPage() {
   const pendingHistoryScrollRef = useRef<PendingHistoryScroll | null>(null);
   const shouldScrollToBottomRef = useRef(true);
   const memberRequestIdRef = useRef(0);
+  const emailVerificationAreaRef = useRef<HTMLDivElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const lastRoomAvatarWheelAtRef = useRef(0);
@@ -1860,6 +1861,18 @@ export function ChatPage() {
 
     setJoinRoomError("");
     setJoinTargetRoom(null);
+  };
+
+  const handleOpenEmailVerification = () => {
+    handleCloseJoinRoomModal();
+    window.requestAnimationFrame(() => {
+      const area = emailVerificationAreaRef.current;
+      if (!area) return;
+
+      area.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
+      const sendButton = area.querySelector<HTMLButtonElement>(".verification-request-button:not(:disabled)");
+      (sendButton ?? area).focus({ preventScroll: true });
+    });
   };
 
   const handleOpenLeaveRoomModal = () => {
@@ -4251,7 +4264,7 @@ export function ChatPage() {
           </section>
         )}
 
-        <div className="email-verification-area">
+        <div className="email-verification-area" ref={emailVerificationAreaRef} tabIndex={-1}>
           {!emailVerified && <EmailVerificationPanel />}
         </div>
 
@@ -5987,6 +6000,7 @@ export function ChatPage() {
         joinError={joinRoomError}
         onClose={handleCloseJoinRoomModal}
         onJoin={(roomId) => void handleJoinRoom(roomId)}
+        onVerifyEmail={emailVerified ? undefined : handleOpenEmailVerification}
       />
       {isInviteInputOpen && (
         <InviteLinkInputModal

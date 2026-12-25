@@ -31,7 +31,7 @@ export function EmailVerificationPanel() {
 
     try {
       await authApi.requestEmailVerification();
-      setMessage("인증 메일을 발송했습니다. Mailpit에서 코드를 확인하세요.");
+      setMessage("인증 메일을 발송했습니다. 가입한 이메일의 받은편지함에서 코드를 확인하세요.");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
