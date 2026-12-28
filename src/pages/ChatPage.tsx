@@ -2526,6 +2526,9 @@ export function ChatPage() {
         await memberApi.deleteProfileImage();
       }
 
+      if (memberId !== null) {
+        clearProfileImageCache(memberId);
+      }
       await refreshMemberProfile();
       setPendingProfileImage(null);
       setProfileImageAction(null);
