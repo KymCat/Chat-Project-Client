@@ -1447,8 +1447,11 @@ export function ChatPage() {
         setRoomEventToast(`'${roomName}' 채팅방이 삭제되었습니다.`);
       },
       onMemberEvent: handleMemberVisibilityChanged,
+      onProfileImageChanged: clearProfileImageCache,
       onStatusChange: setIsConnected,
       onReconnect: () => {
+        // Simple Broker는 연결이 끊긴 동안의 사진 변경 이벤트를 재전송하지 않는다.
+        clearProfileImageCache();
         void recoverAfterReconnect();
       },
       onForceLogout: forceLogout,

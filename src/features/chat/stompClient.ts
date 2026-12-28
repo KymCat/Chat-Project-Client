@@ -32,6 +32,7 @@ interface ConnectOptions {
   onChatError: (event: ChatErrorEvent) => void;
   onRoomEvent: (event: ChatRoomEvent) => void;
   onMemberEvent: (event: MemberEvent) => void;
+  onProfileImageChanged: (memberId: number) => void;
   onStatusChange: (connected: boolean) => void;
   onReconnect: () => void;
   onForceLogout: () => void;
@@ -45,6 +46,7 @@ export function connectChat(options: ConnectOptions) {
   let chatErrorSubscription: StompSubscription | null = null;
   let authSubscription: StompSubscription | null = null;
   let memberEventSubscription: StompSubscription | null = null;
+  let profileImageSubscription: StompSubscription | null = null;
   let hasConnectedOnce = false;
 
   const receive = (frame: IMessage) => {
@@ -98,6 +100,17 @@ export function connectChat(options: ConnectOptions) {
     }
   };
 
+  const receiveProfileImageChanged = (frame: IMessage) => {
+    try {
+      const event = JSON.parse(frame.body) as { memberId: number };
+      if (Number.isSafeInteger(event.memberId)) {
+        options.onProfileImageChanged(event.memberId);
+      }
+    } catch {
+      options.onError("수신한 프로필 사진 변경 정보를 읽을 수 없습니다.");
+    }
+  };
+
   const client = new Client({
     webSocketFactory: () => new SockJS(webSocketUrl),
     connectHeaders: {
@@ -134,6 +147,10 @@ export function connectChat(options: ConnectOptions) {
         "/user/queue/member-visibility",
         receiveMemberEvent,
       );
+      profileImageSubscription = client.subscribe(
+        "/user/queue/profile-image-changed",
+        receiveProfileImageChanged,
+      );
       options.onStatusChange(true);
 
       if (reconnected) {
@@ -148,6 +165,7 @@ export function connectChat(options: ConnectOptions) {
       chatErrorSubscription = null;
       authSubscription = null;
       memberEventSubscription = null;
+      profileImageSubscription = null;
       options.onStatusChange(false);
     },
     onStompError: () => options.onError("채팅 서버 연결에 실패했습니다."),
@@ -189,12 +207,14 @@ export function connectChat(options: ConnectOptions) {
       chatErrorSubscription?.unsubscribe();
       authSubscription?.unsubscribe();
       memberEventSubscription?.unsubscribe();
+      profileImageSubscription?.unsubscribe();
       messageSubscription = null;
       chatRoomEventSubscription = null;
       directMessageSubscription = null;
       chatErrorSubscription = null;
       authSubscription = null;
       memberEventSubscription = null;
+      profileImageSubscription = null;
       void client.deactivate();
     },
   };
