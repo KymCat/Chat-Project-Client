@@ -1,5 +1,6 @@
 {
   "name": "chat-client",
+  "productName": "Veritas",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,10 +9,12 @@
     "dev": "vite",
     "electron:dev": "electron .",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "make": "electron-forge make"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.1.1",
+    "electron-squirrel-startup": "^1.0.1",
     "motion": "^14.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -19,6 +22,8 @@
     "sockjs-client": "^1.6.1"
   },
   "devDependencies": {
+    "@electron-forge/cli": "^8.1.2",
+    "@electron-forge/maker-squirrel": "^8.1.2",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@types/sockjs-client": "^1.5.4",
@@ -26,5 +31,8 @@
     "electron": "45.5.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.9"
+  },
+  "config": {
+    "forge": "./forge.config.cjs"
   }
 }

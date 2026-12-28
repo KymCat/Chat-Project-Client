@@ -1,14 +1,17 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { fileURLToPath } from "node:url";
+import squirrelStartup from "electron-squirrel-startup";
 import { receiveDesktopOAuthCode } from "./desktop-oauth.js";
 
-const developmentUrl = new URL("http://localhost:3000");
+const appUrl = new URL(
+  app.isPackaged ? "https://chat.moastory.org" : "http://localhost:3000",
+);
 let pendingOAuth = null;
 
 function requireAppWindow(event) {
   const window = BrowserWindow.fromWebContents(event.sender);
   if (!window || event.senderFrame !== event.sender.mainFrame
-    || new URL(event.senderFrame.url).origin !== developmentUrl.origin) {
+    || new URL(event.senderFrame.url).origin !== appUrl.origin) {
     throw new Error("허용되지 않은 로그인 요청입니다.");
   }
   return window;
@@ -16,8 +19,8 @@ function requireAppWindow(event) {
 
 ipcMain.handle("desktop-auth:google", async (event, value) => {
   const window = requireAppWindow(event);
-  const url = new URL(value, developmentUrl);
-  if (url.origin !== developmentUrl.origin || url.pathname !== "/oauth2/authorization/google"
+  const url = new URL(value, appUrl);
+  if (url.origin !== appUrl.origin || url.pathname !== "/oauth2/authorization/google"
     || url.username || url.password || !url.searchParams.get("desktopAttemptId")) {
     throw new Error("Google 로그인 주소가 올바르지 않습니다.");
   }
@@ -71,7 +74,7 @@ async function openChatWindow() {
   window.removeMenu();
 
   const restrictNavigation = (event) => {
-    if (new URL(event.url).origin !== developmentUrl.origin) {
+    if (new URL(event.url).origin !== appUrl.origin) {
       event.preventDefault();
     }
   };
@@ -80,20 +83,27 @@ async function openChatWindow() {
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
   try {
-    await window.loadURL(developmentUrl.href);
-    console.info(`[Electron] 채팅 화면 로드 완료 (${developmentUrl.origin})`);
+    await window.loadURL(appUrl.href);
+    console.info(`[Electron] 채팅 화면 로드 완료 (${appUrl.origin})`);
   } catch (error) {
     if (window.isDestroyed()) return;
+    const connectionHint = app.isPackaged
+      ? "인터넷 연결을 확인한 뒤 앱을 다시 실행해주세요."
+      : "npm run dev로 Vite를 먼저 실행해주세요.";
     dialog.showErrorBox(
-      "채팅 개발 서버 연결 실패",
-      `${developmentUrl.origin}에 연결할 수 없습니다. npm run dev로 Vite를 먼저 실행해주세요.\n\n${error.message}`,
+      "채팅 서버 연결 실패",
+      `${appUrl.origin}에 연결할 수 없습니다. ${connectionHint}\n\n${error.message}`,
     );
     window.close();
   }
 }
 
-app.whenReady().then(() => {
-  void openChatWindow();
-});
+if (squirrelStartup) {
+  app.quit();
+} else {
+  app.whenReady().then(() => {
+    void openChatWindow();
+  });
+}
 
 app.on("window-all-closed", () => app.quit());
