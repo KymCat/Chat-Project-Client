@@ -24,6 +24,32 @@ function saveBlob(blob: Blob, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+async function toClipboardPng(blob: Blob): Promise<Blob> {
+  if (blob.type === "image/png") return blob;
+
+  const image = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("이미지를 변환하지 못했습니다.");
+
+    context.drawImage(image, 0, 0);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((png) => {
+        if (png) {
+          resolve(png);
+        } else {
+          reject(new Error("이미지를 변환하지 못했습니다."));
+        }
+      }, "image/png");
+    });
+  } finally {
+    image.close();
+  }
+}
+
 export const AttachmentMessageContent = memo(function AttachmentMessageContent({
   message,
 }: AttachmentMessageContentProps) {
@@ -32,6 +58,7 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [copyNotice, setCopyNotice] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [shouldLoadImage, setShouldLoadImage] = useState(false);
@@ -89,14 +116,42 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
   useEffect(() => {
     if (!isPreviewOpen) return;
 
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isDownloading) {
-        setIsPreviewOpen(false);
+    const handlePreviewKeyDown = async (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (!isDownloading) setIsPreviewOpen(false);
+        return;
+      }
+
+      if (
+        !imageBlob
+        || event.defaultPrevented
+        || event.repeat
+        || event.altKey
+        || !(event.ctrlKey || event.metaKey)
+        || event.key.toLowerCase() !== "c"
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      setCopyNotice("");
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+        setCopyNotice("이 환경에서는 이미지를 복사할 수 없습니다.");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": toClipboardPng(imageBlob) }),
+        ]);
+        setCopyNotice("복사 완료");
+      } catch {
+        setCopyNotice("이미지를 복사하지 못했습니다.");
       }
     };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [isDownloading, isPreviewOpen]);
+    window.addEventListener("keydown", handlePreviewKeyDown);
+    return () => window.removeEventListener("keydown", handlePreviewKeyDown);
+  }, [imageBlob, isDownloading, isPreviewOpen]);
 
   if (!attachment) {
     return <p className="deleted-message">삭제된 메시지입니다.</p>;
@@ -135,7 +190,10 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
             <button
               className="attachment-image-button"
               type="button"
-              onClick={() => setIsPreviewOpen(true)}
+              onClick={() => {
+                setCopyNotice("");
+                setIsPreviewOpen(true);
+              }}
               aria-label={`${attachment.originalName} 미리보기`}
             >
               <img src={imageUrl} alt={attachment.originalName} />
@@ -177,7 +235,7 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
                   <img src={imageUrl} alt={attachment.originalName} />
                 </div>
                 <footer>
-                  <span>{formatFileSize(attachment.sizeBytes)}</span>
+                  <span role="status">{copyNotice || formatFileSize(attachment.sizeBytes)}</span>
                   <button
                     type="button"
                     onClick={() => void handleDownload()}

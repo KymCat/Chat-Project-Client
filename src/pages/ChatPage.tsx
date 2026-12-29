@@ -1638,7 +1638,7 @@ export function ChatPage() {
     }
   };
 
-  const handleAttachmentSelection = (file: File) => {
+  const handleAttachmentSelection = useCallback((file: File) => {
     const roomId = activeRoomId;
     if (roomId === null || isUploadingAttachment) return;
 
@@ -1650,7 +1650,37 @@ export function ChatPage() {
         : null,
     });
     setError("");
-  };
+  }, [activeRoomId, isUploadingAttachment]);
+
+  useEffect(() => {
+    if (
+      activeRoomId === null || !isChatOpen || !isConnected || isActiveRoomDeleted
+      || isUploadingAttachment || pendingAttachment
+    ) return;
+
+    const handleChatImagePaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement
+        && target.closest("input, textarea, [contenteditable]")
+        && target.id !== "message"
+      ) return;
+
+      const image = Array.from(event.clipboardData?.files ?? []).find((file) =>
+        file.type.startsWith("image/"),
+      );
+      if (!image) return;
+
+      event.preventDefault();
+      handleAttachmentSelection(image);
+    };
+
+    window.addEventListener("paste", handleChatImagePaste);
+    return () => window.removeEventListener("paste", handleChatImagePaste);
+  }, [activeRoomId, handleAttachmentSelection, isActiveRoomDeleted, isChatOpen, isConnected,
+    isUploadingAttachment, pendingAttachment]);
 
   const handleCloseAttachmentConfirmation = () => {
     if (isUploadingAttachment) return;
@@ -4856,6 +4886,7 @@ export function ChatPage() {
                 type="button"
                 onClick={() => void handleConfirmAttachment()}
                 disabled={isUploadingAttachment}
+                autoFocus
               >
                 <span>{isUploadingAttachment ? "보내는 중..." : "보내기"}</span>
                 {!isUploadingAttachment && (

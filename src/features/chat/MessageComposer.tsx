@@ -1,6 +1,5 @@
 import {
   type ChangeEvent,
-  type ClipboardEvent,
   type FormEvent,
   useRef,
   useState,
@@ -55,18 +54,6 @@ export function MessageComposer({
     if (file) onAttachmentSelection(file);
   };
 
-  const handleMessagePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    if (isComposerDisabled || isUploadingAttachment) return;
-
-    const image = Array.from(event.clipboardData.files).find((file) =>
-      file.type.startsWith("image/"),
-    );
-    if (!image) return;
-
-    event.preventDefault();
-    onAttachmentSelection(image);
-  };
-
   return (
     <footer className="composer-area">
       {(error || roomSendError) && (
@@ -96,7 +83,6 @@ export function MessageComposer({
           id="message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          onPaste={handleMessagePaste}
           placeholder={activeRoom
             ? `${activeRoom.name ?? "Direct"}에 메시지 보내기`
             : "채팅방을 선택해주세요"}
