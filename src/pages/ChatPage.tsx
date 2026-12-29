@@ -499,7 +499,10 @@ export function ChatPage() {
   const [isDeletingRoom, setIsDeletingRoom] = useState(false);
   const [deleteRoomError, setDeleteRoomError] = useState("");
   const [deletedRoomNotice, setDeletedRoomNotice] = useState<DeletedRoomNotice | null>(null);
-  const [roomEventToast, setRoomEventToast] = useState("");
+  const [roomEventToast, setRoomEventToast] = useState<{
+    kind: "room-deleted" | "report";
+    message: string;
+  } | null>(null);
   const [navigationNotice, setNavigationNotice] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [roomSearchQuery, setRoomSearchQuery] = useState("");
@@ -1451,7 +1454,10 @@ export function ChatPage() {
         }
 
         removeRoomState(event.roomId);
-        setRoomEventToast(`'${roomName}' 채팅방이 삭제되었습니다.`);
+        setRoomEventToast({
+          kind: "room-deleted",
+          message: `'${roomName}' 채팅방이 삭제되었습니다.`,
+        });
       },
       onMemberEvent: handleMemberVisibilityChanged,
       onProfileImageChanged: clearProfileImageCache,
@@ -1486,7 +1492,7 @@ export function ChatPage() {
   useEffect(() => {
     if (!roomEventToast) return;
 
-    const timeoutId = window.setTimeout(() => setRoomEventToast(""), 5000);
+    const timeoutId = window.setTimeout(() => setRoomEventToast(null), 5000);
     return () => window.clearTimeout(timeoutId);
   }, [roomEventToast]);
 
@@ -4673,15 +4679,19 @@ export function ChatPage() {
           })}
           </div>
 
+          {roomEventToast?.kind === "report" && (
+            <div className="room-event-toast report-event-toast" role="status">
+              {roomEventToast.message}
+            </div>
+          )}
+
           {isScrollToBottomVisible && (
             <button
               className="scroll-to-bottom-button"
               type="button"
               onClick={handleScrollToBottom}
-              aria-label="마지막 메시지로 이동"
-              title="마지막 메시지로 이동"
             >
-              <span aria-hidden="true">↓</span> latest
+              <span aria-hidden="true">↓</span> 최근 메시지로 이동
             </button>
           )}
         </div>
@@ -4761,7 +4771,10 @@ export function ChatPage() {
         onClose={() => setReportTarget(null)}
         onSubmitted={() => {
           setReportTarget(null);
-          setRoomEventToast("메시지 신고가 접수되었습니다.");
+          setRoomEventToast({
+            kind: "report",
+            message: "메시지 신고가 접수되었습니다.",
+          });
         }}
       />
 
@@ -5141,9 +5154,9 @@ export function ChatPage() {
         )}
       </TerminalModalTransition>
 
-      {roomEventToast && (
+      {roomEventToast?.kind === "room-deleted" && (
         <div className="room-event-toast" role="status">
-          {roomEventToast}
+          {roomEventToast.message}
         </div>
       )}
 

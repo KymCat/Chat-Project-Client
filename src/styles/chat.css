@@ -5255,6 +5255,7 @@
 
 .joined-room-gallery,
 .available-room-section,
+.friends-section,
 .friends-empty-state {
   width: min(100%, 1280px);
   margin: 0 auto;
@@ -5469,6 +5470,7 @@
 
   .joined-room-gallery,
   .available-room-section,
+  .friends-section,
   .friends-empty-state {
     width: 100%;
     padding: 22px 14px 28px;
@@ -5480,8 +5482,12 @@
 }
 
 /* Terminal room session list */
-.terminal-room-sessions {
+.terminal-room-sessions,
+.terminal-friend-list {
   width: min(100%, 980px);
+}
+
+.terminal-room-sessions {
   border-top: 1px solid #202722;
   border-bottom: 1px solid #202722;
   outline: 0;
@@ -6092,6 +6098,12 @@
   align-items: center;
   gap: 6px 12px;
   background: #0b0f11;
+}
+
+@media (max-width: 680px) {
+  .email-verification-area {
+    padding-inline: 14px;
+  }
 }
 
 .email-verification-area p {
@@ -6962,11 +6974,14 @@
   .chat-gallery-tabs,
   .joined-room-gallery,
   .available-room-section,
-  .friends-empty-state {
+  .friends-section,
+  .friends-empty-state,
+  .email-verification-area {
     width: var(--ui-content-width);
   }
 
-  .terminal-room-sessions {
+  .terminal-room-sessions,
+  .terminal-friend-list {
     width: var(--ui-session-width);
   }
 
@@ -7553,48 +7568,58 @@
   flex: 0 0 100%;
 }
 
-.scroll-to-bottom-button {
+.message-list-shell > .report-event-toast {
+  position: absolute;
+  z-index: 4;
+  inset: 12px 12px auto;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 10px 14px;
+  border-color: #76d993;
+  color: #e3ffeb;
+  background: #173022;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.message-list-shell > .scroll-to-bottom-button {
   position: absolute;
   z-index: 3;
-  right: 14px;
-  bottom: 14px;
+  inset: auto 12px 10px;
   display: inline-flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
   min-height: 36px;
+  margin-inline: auto;
   padding: 0 12px;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  border: 1px solid #35433a;
+  border: 1px solid #b8f5c7;
   border-radius: 4px;
-  color: #c7f7d3;
-  background: rgba(14, 19, 21, 0.96);
+  color: #0b2115;
+  background: #9fe8b3;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
   font-family: inherit;
-  font-size: var(--ui-text-xs);
+  font-size: 13px;
   font-weight: 700;
 }
 
 .scroll-to-bottom-button > span {
-  color: #76d993;
   font-size: 16px;
   line-height: 1;
 }
 
 .scroll-to-bottom-button:hover {
-  border-color: #5da874;
-  color: #e9fff0;
-  background: #17201a;
+  background: #c2f4d0;
 }
 
 .scroll-to-bottom-button:focus-visible {
   outline: 1px solid #76d993;
   outline-offset: 3px;
-}
-
-@media (max-width: 680px) {
-  .scroll-to-bottom-button {
-    right: 10px;
-    bottom: 10px;
-  }
 }
 
 /* Attachment send confirmation hierarchy */
@@ -7694,9 +7719,6 @@
 
 /* Friend terminal */
 .friends-section {
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  padding: 26px clamp(20px, 5vw, 72px) 34px;
   color: #d8e8dc;
 }
 
@@ -7811,7 +7833,6 @@
 }
 
 .terminal-friend-list {
-  width: min(100%, 980px);
   border-top: 1px solid #202722;
 }
 
@@ -8669,11 +8690,6 @@
 }
 
 @media (max-width: 680px) {
-  .friends-section {
-    width: 100%;
-    padding: 22px 14px 28px;
-  }
-
   .terminal-friend-row {
     align-items: stretch;
     flex-direction: column;
