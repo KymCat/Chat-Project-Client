@@ -1224,6 +1224,14 @@
   object-fit: contain;
 }
 
+.attachment-preview-dialog:not(.attachment-confirm-dialog) .attachment-preview-image {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.attachment-preview-dialog:not(.attachment-confirm-dialog) .attachment-preview-image img {
+  max-height: 100%;
+}
+
 .attachment-preview-dialog > footer {
   padding: 13px 2px 0;
 }

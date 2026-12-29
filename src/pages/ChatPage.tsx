@@ -3,6 +3,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type SyntheticEvent,
   type WheelEvent as ReactWheelEvent,
   useCallback,
   useEffect,
@@ -173,7 +174,12 @@ const messageAvatarColorClasses = [
 ] as const;
 
 const ROOM_AVATARS_PER_PAGE = 10;
+const MESSAGE_LIST_BOTTOM_THRESHOLD = 48;
 const EMAIL_VERIFICATION_REQUIRED_MESSAGE = "이메일 인증이 필요합니다.";
+
+function getMessageListBottomDistance(list: HTMLDivElement) {
+  return list.scrollHeight - list.scrollTop - list.clientHeight;
+}
 
 function getMessageAvatarColorClass(senderId: number | null) {
   const colorIndex = Math.abs(senderId ?? 0) % messageAvatarColorClasses.length;
@@ -517,7 +523,6 @@ export function ChatPage() {
   const shouldScrollToBottomRef = useRef(true);
   const memberRequestIdRef = useRef(0);
   const messageListRef = useRef<HTMLDivElement>(null);
-  const messageEndRef = useRef<HTMLDivElement>(null);
   const lastRoomAvatarWheelAtRef = useRef(0);
   const activeRoomIdRef = useRef<number | null>(null);
   const isChatOpenRef = useRef(false);
@@ -690,10 +695,7 @@ export function ChatPage() {
       return false;
     }
 
-    const distanceFromBottom = messageList.scrollHeight
-      - messageList.scrollTop
-      - messageList.clientHeight;
-    return distanceFromBottom <= 48;
+    return getMessageListBottomDistance(messageList) <= MESSAGE_LIST_BOTTOM_THRESHOLD;
   }, []);
 
   const markRoomAsRead = useCallback(async (
@@ -1019,7 +1021,14 @@ export function ChatPage() {
           response.content[response.content.length - 1].messageId,
         );
       }
-      shouldScrollToBottomRef.current = beforeMessageId === null;
+      const messageList = messageListRef.current;
+      if (beforeMessageId !== null && activeRoomIdRef.current === roomId && messageList) {
+        pendingHistoryScrollRef.current = {
+          roomId,
+          scrollHeight: messageList.scrollHeight,
+          scrollTop: messageList.scrollTop,
+        };
+      }
       setMessagesByRoom((current) => ({
         ...current,
         [roomId]: mergeMessages(current[roomId] ?? [], response.content),
@@ -1137,7 +1146,6 @@ export function ChatPage() {
     });
 
     const isViewingRoom = isViewingRoomAtBottom(response.roomId);
-    shouldScrollToBottomRef.current = isViewingRoom;
     const roomListRequest = loadRooms(undefined, true);
     void notifyIncomingMessage(receivedMessage, roomListRequest);
 
@@ -1387,7 +1395,6 @@ export function ChatPage() {
         const isViewingRoom = isViewingRoomAtBottom(receivedMessage.roomId);
         const countsAsUnread = receivedMessage.senderId === null
           || receivedMessage.senderId !== memberId;
-        shouldScrollToBottomRef.current = isViewingRoom;
         setRooms((current) => current.map((room) =>
           room.roomId === receivedMessage.roomId
             ? {
@@ -1495,6 +1502,21 @@ export function ChatPage() {
     );
   }, [location.pathname, location.search, location.state, navigate]);
 
+  const syncLatestMessageScroll = useCallback(() => {
+    const messageList = messageListRef.current;
+    if (!isChatOpenRef.current || !messageList) return;
+
+    if (shouldScrollToBottomRef.current) {
+      messageList.scrollTop = messageList.scrollHeight;
+    }
+    setIsScrollToBottomVisible(getMessageListBottomDistance(messageList) > 160);
+  }, []);
+
+  useLayoutEffect(() => {
+    pendingHistoryScrollRef.current = null;
+    shouldScrollToBottomRef.current = true;
+  }, [activeRoomId]);
+
   useLayoutEffect(() => {
     const messageId = pendingSearchScrollMessageIdRef.current;
     if (messageId === null) return;
@@ -1517,15 +1539,14 @@ export function ChatPage() {
         + messageList.scrollHeight
         - pendingScroll.scrollHeight;
       pendingHistoryScrollRef.current = null;
-      shouldScrollToBottomRef.current = true;
+      const distance = getMessageListBottomDistance(messageList);
+      shouldScrollToBottomRef.current = distance <= MESSAGE_LIST_BOTTOM_THRESHOLD;
+      setIsScrollToBottomVisible(distance > 160);
       return;
     }
 
-    if (shouldScrollToBottomRef.current) {
-      messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-    shouldScrollToBottomRef.current = true;
-  }, [messages]);
+    syncLatestMessageScroll();
+  }, [activeRoomId, messages, syncLatestMessageScroll]);
 
   useEffect(() => {
     if (activeRoomId === null || messages.length === 0) return;
@@ -1559,13 +1580,21 @@ export function ChatPage() {
     };
   }, [activeRoomId, isViewingRoomAtBottom, markRoomAsRead, messages]);
 
+  const handleMessageListImageLoad = (event: SyntheticEvent<HTMLDivElement>) => {
+    if (
+      event.target instanceof HTMLImageElement
+      && event.target.matches(".attachment-image-button > img")
+    ) {
+      syncLatestMessageScroll();
+    }
+  };
+
   const handleMessageListScroll = () => {
     const messageList = messageListRef.current;
     if (!messageList) return;
 
-    const distanceFromBottom = messageList.scrollHeight
-      - messageList.scrollTop
-      - messageList.clientHeight;
+    const distanceFromBottom = getMessageListBottomDistance(messageList);
+    shouldScrollToBottomRef.current = distanceFromBottom <= MESSAGE_LIST_BOTTOM_THRESHOLD;
     setIsScrollToBottomVisible(distanceFromBottom > 160);
 
     if (activeRoomId === null || messages.length === 0) return;
@@ -1578,14 +1607,10 @@ export function ChatPage() {
 
   const handleScrollToBottom = () => {
     shouldScrollToBottomRef.current = true;
-    messageEndRef.current?.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "end",
-    });
-    setIsScrollToBottomVisible(false);
+    syncLatestMessageScroll();
   };
 
-  const handleLoadOlderMessages = async () => {
+  const handleLoadOlderMessages = () => {
     if (
       activeRoomId === null
       || !activeMessagePage?.hasNext
@@ -1595,19 +1620,7 @@ export function ChatPage() {
       return;
     }
 
-    const messageList = messageListRef.current;
-    if (messageList) {
-      pendingHistoryScrollRef.current = {
-        roomId: activeRoomId,
-        scrollHeight: messageList.scrollHeight,
-        scrollTop: messageList.scrollTop,
-      };
-    }
-
-    const loaded = await loadMessages(activeRoomId, activeMessagePage.nextCursor);
-    if (!loaded) {
-      pendingHistoryScrollRef.current = null;
-    }
+    void loadMessages(activeRoomId, activeMessagePage.nextCursor);
   };
 
   const handleSend = (content: string) => {
@@ -1616,6 +1629,7 @@ export function ChatPage() {
       if (activeRoomId === null || !connection) return false;
 
       connection.send(activeRoomId, content);
+      shouldScrollToBottomRef.current = true;
       setError("");
       return true;
     } catch (sendError) {
@@ -1624,18 +1638,9 @@ export function ChatPage() {
     }
   };
 
-  const handleAttachmentSelection = (
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+  const handleAttachmentSelection = (file: File) => {
     const roomId = activeRoomId;
-    input.value = "";
-    if (
-      !file
-      || roomId === null
-      || isUploadingAttachment
-    ) return;
+    if (roomId === null || isUploadingAttachment) return;
 
     setPendingAttachment({
       roomId,
@@ -1672,6 +1677,9 @@ export function ChatPage() {
         pendingAttachment.roomId,
         response.attachmentId,
       );
+      if (activeRoomIdRef.current === pendingAttachment.roomId) {
+        shouldScrollToBottomRef.current = true;
+      }
       setPendingAttachment(null);
     } catch (uploadError) {
       setError(
@@ -4285,6 +4293,7 @@ export function ChatPage() {
             className="message-list"
             aria-live="polite"
             ref={messageListRef}
+            onLoadCapture={handleMessageListImageLoad}
             onScroll={handleMessageListScroll}
           >
           {isLoadingRooms && (
@@ -4632,7 +4641,6 @@ export function ChatPage() {
               </Fragment>
             );
           })}
-            <div ref={messageEndRef} />
           </div>
 
           {isScrollToBottomVisible && (

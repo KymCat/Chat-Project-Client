@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type ClipboardEvent,
   type FormEvent,
   useRef,
   useState,
@@ -18,7 +19,7 @@ interface MessageComposerProps {
   profileImageRevision: number;
   error: string;
   onSend: (content: string) => boolean;
-  onAttachmentSelection: (event: ChangeEvent<HTMLInputElement>) => void;
+  onAttachmentSelection: (file: File) => void;
 }
 
 export function MessageComposer({
@@ -47,6 +48,25 @@ export function MessageComposer({
     setMessage("");
   };
 
+  const handleAttachmentInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) onAttachmentSelection(file);
+  };
+
+  const handleMessagePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    if (isComposerDisabled || isUploadingAttachment) return;
+
+    const image = Array.from(event.clipboardData.files).find((file) =>
+      file.type.startsWith("image/"),
+    );
+    if (!image) return;
+
+    event.preventDefault();
+    onAttachmentSelection(image);
+  };
+
   return (
     <footer className="composer-area">
       {(error || roomSendError) && (
@@ -60,7 +80,7 @@ export function MessageComposer({
           className="attachment-file-input"
           type="file"
           accept=".jpg,.jpeg,.png,.gif,.pdf,.txt,.zip,.docx,.xlsx,.pptx"
-          onChange={onAttachmentSelection}
+          onChange={handleAttachmentInputChange}
           disabled={isComposerDisabled || isUploadingAttachment}
         />
         <ChatAvatar
@@ -76,6 +96,7 @@ export function MessageComposer({
           id="message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
+          onPaste={handleMessagePaste}
           placeholder={activeRoom
             ? `${activeRoom.name ?? "Direct"}에 메시지 보내기`
             : "채팅방을 선택해주세요"}

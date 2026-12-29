@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { TerminalModalTransition } from "../../shared/ui/TerminalModalTransition";
 import { chatRoomApi, type ChatMessage } from "./api";
 
@@ -147,47 +148,50 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
           <span>{attachment.originalName}</span>
         </div>
 
-        <TerminalModalTransition
-          visible={isPreviewOpen && Boolean(imageUrl)}
-          className="attachment-preview-modal"
-          onRequestClose={() => setIsPreviewOpen(false)}
-          dismissible={!isDownloading}
-        >
-          {isPreviewOpen && imageUrl && (
-            <section
-              className="attachment-preview-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`${attachment.originalName} 이미지 미리보기`}
-            >
-              <header>
-                <strong>{attachment.originalName}</strong>
-                <button
-                  type="button"
-                  onClick={() => setIsPreviewOpen(false)}
-                  disabled={isDownloading}
-                  aria-label="이미지 미리보기 닫기"
-                >
-                  ×
-                </button>
-              </header>
-              <div className="attachment-preview-image">
-                <img src={imageUrl} alt={attachment.originalName} />
-              </div>
-              <footer>
-                <span>{formatFileSize(attachment.sizeBytes)}</span>
-                <button
-                  type="button"
-                  onClick={() => void handleDownload()}
-                  disabled={isDownloading}
-                >
-                  {isDownloading ? "다운로드 중..." : "다운로드"}
-                </button>
-              </footer>
-              {loadError && <p role="alert">{loadError}</p>}
-            </section>
-          )}
-        </TerminalModalTransition>
+        {createPortal(
+          <TerminalModalTransition
+            visible={isPreviewOpen && Boolean(imageUrl)}
+            className="attachment-preview-modal"
+            onRequestClose={() => setIsPreviewOpen(false)}
+            dismissible={!isDownloading}
+          >
+            {isPreviewOpen && imageUrl && (
+              <section
+                className="attachment-preview-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${attachment.originalName} 이미지 미리보기`}
+              >
+                <header>
+                  <strong>{attachment.originalName}</strong>
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewOpen(false)}
+                    disabled={isDownloading}
+                    aria-label="이미지 미리보기 닫기"
+                  >
+                    ×
+                  </button>
+                </header>
+                <div className="attachment-preview-image">
+                  <img src={imageUrl} alt={attachment.originalName} />
+                </div>
+                <footer>
+                  <span>{formatFileSize(attachment.sizeBytes)}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleDownload()}
+                    disabled={isDownloading}
+                  >
+                    {isDownloading ? "다운로드 중..." : "다운로드"}
+                  </button>
+                </footer>
+                {loadError && <p role="alert">{loadError}</p>}
+              </section>
+            )}
+          </TerminalModalTransition>,
+          document.body,
+        )}
       </>
     );
   }
