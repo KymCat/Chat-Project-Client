@@ -117,7 +117,7 @@ export function PrivacyPage() {
                 </li>
               </ul>
               <p className="privacy-caution">
-                계정 정보, 메시지, 첨부파일 및 백업의 보관 기간과 파기 방법 [공개 전 입력]
+                계정 정보, 메시지, 첨부파일 및 백업의 보관 기간과 파기 방법
               </p>
             </div>
           </section>
@@ -147,7 +147,8 @@ export function PrivacyPage() {
                 개인정보의 열람·정정·삭제 및 처리정지 요청은 아래 문의처에서 접수합니다.
               </p>
               <p className="privacy-caution">
-                개인정보 문의 담당자 및 연락처 [공개 전 입력]
+                개인정보 문의 연락처{" "}
+                <a href="mailto:kohina1452@gmail.com">kohina1452@gmail.com</a>
               </p>
             </div>
           </section>
