@@ -58,7 +58,7 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [copyNotice, setCopyNotice] = useState("");
+  const [copyNotice, setCopyNotice] = useState<{ message: string; isError: boolean } | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [shouldLoadImage, setShouldLoadImage] = useState(false);
@@ -134,9 +134,9 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
       }
 
       event.preventDefault();
-      setCopyNotice("");
+      setCopyNotice(null);
       if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
-        setCopyNotice("이 환경에서는 이미지를 복사할 수 없습니다.");
+        setCopyNotice({ message: "이 환경에서는 이미지를 복사할 수 없습니다.", isError: true });
         return;
       }
 
@@ -144,14 +144,21 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
         await navigator.clipboard.write([
           new ClipboardItem({ "image/png": toClipboardPng(imageBlob) }),
         ]);
-        setCopyNotice("복사 완료");
+        setCopyNotice({ message: "복사 완료", isError: false });
       } catch {
-        setCopyNotice("이미지를 복사하지 못했습니다.");
+        setCopyNotice({ message: "이미지를 복사하지 못했습니다.", isError: true });
       }
     };
     window.addEventListener("keydown", handlePreviewKeyDown);
     return () => window.removeEventListener("keydown", handlePreviewKeyDown);
   }, [imageBlob, isDownloading, isPreviewOpen]);
+
+  useEffect(() => {
+    if (!isPreviewOpen || !copyNotice) return;
+
+    const timeoutId = window.setTimeout(() => setCopyNotice(null), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [copyNotice, isPreviewOpen]);
 
   if (!attachment) {
     return <p className="deleted-message">삭제된 메시지입니다.</p>;
@@ -191,7 +198,7 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
               className="attachment-image-button"
               type="button"
               onClick={() => {
-                setCopyNotice("");
+                setCopyNotice(null);
                 setIsPreviewOpen(true);
               }}
               aria-label={`${attachment.originalName} 미리보기`}
@@ -233,9 +240,16 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
                 </header>
                 <div className="attachment-preview-image">
                   <img src={imageUrl} alt={attachment.originalName} />
+                  <div className="attachment-copy-notice" role="status">
+                    {copyNotice && (
+                      <span className={copyNotice.isError ? "is-error" : undefined}>
+                        {copyNotice.message}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <footer>
-                  <span role="status">{copyNotice || formatFileSize(attachment.sizeBytes)}</span>
+                  <span>{formatFileSize(attachment.sizeBytes)}</span>
                   <button
                     type="button"
                     onClick={() => void handleDownload()}

@@ -1225,11 +1225,39 @@
 }
 
 .attachment-preview-dialog:not(.attachment-confirm-dialog) .attachment-preview-image {
+  position: relative;
   grid-template-rows: minmax(0, 1fr);
 }
 
 .attachment-preview-dialog:not(.attachment-confirm-dialog) .attachment-preview-image img {
   max-height: 100%;
+}
+
+.attachment-copy-notice {
+  position: absolute;
+  z-index: 1;
+  inset: 14px 12px auto;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.attachment-copy-notice > span {
+  padding: 9px 16px;
+  border: 1px solid #76d993;
+  border-radius: 6px;
+  color: #071810;
+  background: #b8f5c7;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.attachment-copy-notice > .is-error {
+  border-color: #ff9eb1;
+  color: #350b14;
+  background: #ffd4dc;
 }
 
 .attachment-preview-dialog > footer {
