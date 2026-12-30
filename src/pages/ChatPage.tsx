@@ -3241,11 +3241,68 @@ export function ChatPage() {
     ));
   };
 
-  const handleRoomAvatarKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const handleDashboardKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (isChatOpen
+      || event.defaultPrevented
+      || event.nativeEvent.isComposing
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+      || !(event.target instanceof HTMLElement)) return;
 
-    event.preventDefault();
-    moveRoomAvatarPage(event.key === "ArrowRight" ? 1 : -1);
+    const key = event.key.toLowerCase();
+    const left = key === "a" || key === "arrowleft";
+    const right = key === "d" || key === "arrowright";
+    const up = key === "w" || key === "arrowup";
+    const down = key === "s" || key === "arrowdown";
+    if (!left && !right && !up && !down) return;
+
+    const target = event.target;
+    const sidebar = event.currentTarget;
+    const galleryTabs = ".chat-gallery-tabs > button";
+    const friendTabs = ".friend-panel-tabs > button";
+    const roomList = target.closest<HTMLElement>(".terminal-room-sessions");
+    const itemSelector = {
+      joined: ".terminal-room-session-row",
+      available: ".available-room-card",
+      friends: ".terminal-friend-list .friend-identity-button",
+    }[activeGalleryTab];
+    const activeGalleryButton = sidebar.querySelector<HTMLElement>(`${galleryTabs}.active`);
+    const activeFriendButton = sidebar.querySelector<HTMLElement>(`${friendTabs}.active`);
+    const firstItem = sidebar.querySelector<HTMLElement>(`${itemSelector}:not(:disabled)`);
+    const focusNeighbor = (selector: string, offset: number, activate = false) => {
+      const buttons = Array.from(sidebar.querySelectorAll<HTMLButtonElement>(`${selector}:not(:disabled)`));
+      const index = buttons.findIndex((button) => button === target);
+      const next = index >= 0 ? buttons[index + offset] : undefined;
+      next?.focus();
+      if (activate) next?.click();
+      return Boolean(next);
+    };
+
+    if (target.matches(galleryTabs)) {
+      if (left || right) {
+        event.preventDefault();
+        focusNeighbor(galleryTabs, left ? -1 : 1, true);
+      } else if (down) {
+        event.preventDefault();
+        (activeGalleryTab === "friends" ? activeFriendButton : firstItem)?.focus();
+      }
+    } else if (target.matches(friendTabs)) {
+      event.preventDefault();
+      if (left || right) focusNeighbor(friendTabs, left ? -1 : 1, true);
+      if (up) activeGalleryButton?.focus();
+      if (down) firstItem?.focus();
+    } else if (roomList && (left || right) && target.matches("button, .terminal-room-sessions")) {
+      event.preventDefault();
+      if (left ? roomAvatarPage > 0 : roomAvatarPage < roomAvatarPageCount - 1) {
+        roomList.focus({ preventScroll: true });
+        moveRoomAvatarPage(left ? -1 : 1);
+      }
+    } else if ((up || down) && (target.matches(itemSelector) || target === roomList)) {
+      event.preventDefault();
+      if (target === roomList && down) firstItem?.focus();
+      else if (!focusNeighbor(itemSelector, up ? -1 : 1) && up) {
+        (activeGalleryTab === "friends" ? activeFriendButton : activeGalleryButton)?.focus();
+      }
+    }
   };
 
   const handleRoomAvatarWheel = (event: ReactWheelEvent<HTMLElement>) => {
@@ -3272,7 +3329,7 @@ export function ChatPage() {
         isChatOpen ? "chat-view-active" : "room-browser",
       ].filter(Boolean).join(" ")}
     >
-      <aside className="chat-sidebar">
+      <aside className="chat-sidebar" onKeyDown={handleDashboardKeyDown}>
         <div className="terminal-dashboard-bar">
           <div className="terminal-dashboard-controls" aria-hidden="true">
             <span className="terminal-control close" />
@@ -3438,7 +3495,6 @@ export function ChatPage() {
                 className="terminal-room-sessions"
                 aria-label="참여 중인 채팅방 선택"
                 tabIndex={0}
-                onKeyDown={handleRoomAvatarKeyDown}
                 onWheel={handleRoomAvatarWheel}
               >
                 <div className="terminal-room-session-header" aria-hidden="true">

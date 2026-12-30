@@ -7756,6 +7756,23 @@
   outline-offset: 3px;
 }
 
+.chat-sidebar :is(
+  .chat-gallery-tabs > button,
+  .terminal-room-sessions,
+  .terminal-room-session-row,
+  .available-room-card,
+  .friend-panel-tabs > button,
+  .friend-identity-button
+):focus-visible {
+  outline: 2px solid #8de7a5;
+  outline-offset: -2px;
+  background-color: #1a3024;
+}
+
+.terminal-friend-row:has(.friend-identity-button:focus-visible) {
+  background: #14251c;
+}
+
 .friend-request-signal {
   display: inline-block;
   width: 11px;
