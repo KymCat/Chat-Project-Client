@@ -7713,14 +7713,15 @@
   .terminal-room-session-row,
   .available-room-card,
   .friend-panel-tabs > button,
-  .friend-identity-button
+  .friend-identity-button,
+  .friend-row-action
 ):focus-visible {
   outline: 2px solid #8de7a5;
   outline-offset: -2px;
   background-color: #1a3024;
 }
 
-.terminal-friend-row:has(.friend-identity-button:focus-visible) {
+.terminal-friend-row:has(:is(.friend-identity-button, .friend-row-action):focus-visible) {
   background: #14251c;
 }
 
@@ -8013,7 +8014,7 @@
 }
 
 .profile-relation-button:focus-visible {
-  outline: 1px solid #76d993;
+  outline: 2px solid #8de7a5;
   outline-offset: 3px;
 }
 

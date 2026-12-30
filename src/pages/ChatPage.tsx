@@ -3236,12 +3236,12 @@ export function ChatPage() {
     return () => window.removeEventListener("keydown", handleChatRoomShortcut);
   }, [dismissTopModal, handleCloseRoom, isChatOpen]);
 
-  const moveRoomAvatarPage = (offset: number) => {
+  const moveRoomAvatarPage = useCallback((offset: number) => {
     setRoomAvatarPage((current) => Math.min(
       roomAvatarPageCount - 1,
       Math.max(0, current + offset),
     ));
-  };
+  }, [roomAvatarPageCount]);
 
   useLayoutEffect(() => {
     if (isChatOpen || chatNavigation.roomId !== null || document.activeElement !== document.body) return;
@@ -3250,10 +3250,9 @@ export function ChatPage() {
       ?.focus({ preventScroll: true });
   }, [chatNavigation.roomId, isChatOpen]);
 
-  const handleDashboardKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (isChatOpen
-      || event.defaultPrevented
-      || event.nativeEvent.isComposing
+  const handleDashboardKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented
+      || event.isComposing
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
       || !(event.target instanceof HTMLElement)) return;
 
@@ -3264,17 +3263,23 @@ export function ChatPage() {
     const down = key === "s" || key === "arrowdown";
     if (!left && !right && !up && !down) return;
 
-    const target = event.target;
-    const sidebar = event.currentTarget;
+    const sidebar = dashboardTabsRef.current?.closest<HTMLElement>(".chat-sidebar");
+    if (!sidebar || document.querySelector('[aria-modal="true"]')) return;
+
     const galleryTabs = ".chat-gallery-tabs > button";
+    const activeGalleryButton = sidebar.querySelector<HTMLElement>(`${galleryTabs}.active`);
+    const target = event.target === document.body ? activeGalleryButton : event.target;
+    if (!target || !sidebar.contains(target)) return;
+    if (event.target === document.body) target.focus({ preventScroll: true });
+
     const friendTabs = ".friend-panel-tabs > button";
     const roomList = target.closest<HTMLElement>(".terminal-room-sessions");
+    const friendRow = target.closest(".terminal-friend-list .terminal-friend-row");
     const itemSelector = {
       joined: ".terminal-room-session-row",
       available: ".available-room-card",
       friends: ".terminal-friend-list .friend-identity-button",
     }[activeGalleryTab];
-    const activeGalleryButton = sidebar.querySelector<HTMLElement>(`${galleryTabs}.active`);
     const activeFriendButton = sidebar.querySelector<HTMLElement>(`${friendTabs}.active`);
     const firstItem = sidebar.querySelector<HTMLElement>(`${itemSelector}:not(:disabled)`);
     const focusNeighbor = (selector: string, offset: number, activate = false) => {
@@ -3299,6 +3304,24 @@ export function ChatPage() {
       if (left || right) focusNeighbor(friendTabs, left ? -1 : 1, true);
       if (up) activeGalleryButton?.focus();
       if (down) firstItem?.focus();
+    } else if (friendRow && target instanceof HTMLButtonElement) {
+      event.preventDefault();
+      if (left || right) {
+        const buttons = Array.from(friendRow.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+        buttons[buttons.indexOf(target) + (left ? -1 : 1)]?.focus();
+      } else {
+        const rows = Array.from(sidebar.querySelectorAll(".terminal-friend-list .terminal-friend-row"));
+        const nextRow = rows[rows.indexOf(friendRow) + (up ? -1 : 1)];
+        if (nextRow) {
+          const column = Array.from(friendRow.querySelectorAll("button")).indexOf(target);
+          const nextButton = nextRow.querySelectorAll("button")[column];
+          (nextButton && !nextButton.disabled
+            ? nextButton
+            : nextRow.querySelector<HTMLButtonElement>(".friend-identity-button:not(:disabled)"))?.focus();
+        } else if (up) {
+          activeFriendButton?.focus();
+        }
+      }
     } else if (roomList && (left || right) && target.matches("button, .terminal-room-sessions")) {
       event.preventDefault();
       if (left ? roomAvatarPage > 0 : roomAvatarPage < roomAvatarPageCount - 1) {
@@ -3312,6 +3335,37 @@ export function ChatPage() {
         (activeGalleryTab === "friends" ? activeFriendButton : activeGalleryButton)?.focus();
       }
     }
+  }, [activeGalleryTab, moveRoomAvatarPage, roomAvatarPage, roomAvatarPageCount]);
+
+  useLayoutEffect(() => {
+    if (isChatOpen || chatNavigation.roomId !== null) return;
+
+    window.addEventListener("keydown", handleDashboardKeyDown);
+    return () => window.removeEventListener("keydown", handleDashboardKeyDown);
+  }, [chatNavigation.roomId, handleDashboardKeyDown, isChatOpen]);
+
+  const focusMemberProfileDialog = useCallback((dialog: HTMLElement | null) => {
+    dialog?.focus({ preventScroll: true });
+  }, []);
+
+  const handleMemberProfileKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    const key = event.key.toLowerCase();
+    const left = key === "a" || key === "arrowleft";
+    const right = key === "d" || key === "arrowright";
+    if (!left && !right) return;
+
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      ".public-profile-relation-actions > button:not(:disabled)",
+    ));
+    if (buttons.length === 0) return;
+
+    event.preventDefault();
+    const index = buttons.findIndex((button) => button === event.target);
+    const nextIndex = index < 0 ? (left ? buttons.length - 1 : 0) : index + (left ? -1 : 1);
+    buttons[nextIndex]?.focus();
   };
 
   const handleRoomAvatarWheel = (event: ReactWheelEvent<HTMLElement>) => {
@@ -3338,7 +3392,7 @@ export function ChatPage() {
         isChatOpen ? "chat-view-active" : "room-browser",
       ].filter(Boolean).join(" ")}
     >
-      <aside className="chat-sidebar" onKeyDown={handleDashboardKeyDown}>
+      <aside className="chat-sidebar">
         <div className="terminal-dashboard-bar">
           <div className="terminal-dashboard-controls" aria-hidden="true">
             <span className="terminal-control close" />
@@ -5332,6 +5386,9 @@ export function ChatPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="member-profile-dialog-title"
+            ref={focusMemberProfileDialog}
+            tabIndex={-1}
+            onKeyDown={handleMemberProfileKeyDown}
           >
             <header>
               <div>
