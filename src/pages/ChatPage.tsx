@@ -57,7 +57,7 @@ import {
 import { clearProfileImageCache } from "../features/member/profileImage";
 import { readAccessToken } from "../shared/auth/token";
 import { ApiError } from "../shared/api/httpClient";
-import { TerminalModalTransition } from "../shared/ui/TerminalModalTransition";
+import { TerminalModalTransition, useDismissTopModal } from "../shared/ui/TerminalModalTransition";
 
 interface MessagePageState {
   initialized: boolean;
@@ -469,6 +469,9 @@ export function ChatPage() {
   const [navigationNotice, setNavigationNotice] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
   const dashboardTabsRef = useRef<HTMLElement>(null);
+  const chatWorkspaceRef = useRef<HTMLElement>(null);
+  const needsComposerFocusRef = useRef(false);
+  const dismissTopModal = useDismissTopModal();
   const [roomSearchQuery, setRoomSearchQuery] = useState("");
   const [isMessageSearchOpen, setIsMessageSearchOpen] = useState(false);
   const [messageSearchQuery, setMessageSearchQuery] = useState("");
@@ -3184,7 +3187,7 @@ export function ChatPage() {
     }
   };
 
-  const handleCloseRoom = () => {
+  const handleCloseRoom = useCallback(() => {
     if (activeRoomId !== null) {
       setOpenRoomIds((current) => current.filter((roomId) => roomId !== activeRoomId));
     }
@@ -3196,7 +3199,42 @@ export function ChatPage() {
     setIsChatOpen(false);
     setError("");
     navigate(createChatPath("joined"), { replace: true });
-  };
+  }, [activeRoomId, navigate]);
+
+  useLayoutEffect(() => {
+    needsComposerFocusRef.current = isChatOpen;
+  }, [activeRoomId, isChatOpen]);
+
+  useLayoutEffect(() => {
+    if (!isChatOpen) return;
+
+    const handleChatRoomShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+
+      if (event.key === "Escape") {
+        if (event.repeat) return;
+        event.preventDefault();
+        if (dismissTopModal?.() || document.querySelector('[aria-modal="true"]')) return;
+        handleCloseRoom();
+        return;
+      }
+
+      if (event.shiftKey || !needsComposerFocusRef.current || document.querySelector('[aria-modal="true"]')) return;
+
+      const composer = chatWorkspaceRef.current
+        ?.querySelector<HTMLInputElement>(".terminal-message-input:not(:disabled)");
+      if (!composer) return;
+      needsComposerFocusRef.current = false;
+      if (document.activeElement !== composer) {
+        event.preventDefault();
+        composer.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleChatRoomShortcut);
+    return () => window.removeEventListener("keydown", handleChatRoomShortcut);
+  }, [dismissTopModal, handleCloseRoom, isChatOpen]);
 
   const moveRoomAvatarPage = (offset: number) => {
     setRoomAvatarPage((current) => Math.min(
@@ -3901,6 +3939,7 @@ export function ChatPage() {
       </aside>
 
       <section
+        ref={chatWorkspaceRef}
         className="chat-workspace"
         inert={!isChatOpen}
       >
@@ -5678,6 +5717,7 @@ export function ChatPage() {
                             void handleSaveNickname();
                           }
                           if (event.key === "Escape") {
+                            event.preventDefault();
                             handleCancelNicknameEdit();
                           }
                         }}
@@ -5763,6 +5803,7 @@ export function ChatPage() {
                             void handleSaveStatusMessage();
                           }
                           if (event.key === "Escape") {
+                            event.preventDefault();
                             handleCancelStatusMessageEdit();
                           }
                         }}

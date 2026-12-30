@@ -117,11 +117,6 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
     if (!isPreviewOpen) return;
 
     const handlePreviewKeyDown = async (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (!isDownloading) setIsPreviewOpen(false);
-        return;
-      }
-
       if (
         !imageBlob
         || event.defaultPrevented
@@ -151,7 +146,7 @@ export const AttachmentMessageContent = memo(function AttachmentMessageContent({
     };
     window.addEventListener("keydown", handlePreviewKeyDown);
     return () => window.removeEventListener("keydown", handlePreviewKeyDown);
-  }, [imageBlob, isDownloading, isPreviewOpen]);
+  }, [imageBlob, isPreviewOpen]);
 
   useEffect(() => {
     if (!isPreviewOpen || !copyNotice) return;

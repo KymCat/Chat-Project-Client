@@ -28,9 +28,14 @@ interface ModalEntry {
 interface ModalHistoryContextValue {
   register: (entry: ModalEntry) => void;
   unregister: (id: string) => void;
+  dismissTop: () => boolean;
 }
 
 const ModalHistoryContext = createContext<ModalHistoryContextValue | null>(null);
+
+export function useDismissTopModal() {
+  return useContext(ModalHistoryContext)?.dismissTop;
+}
 
 function readLocationState(state: unknown) {
   return state && typeof state === "object"
@@ -76,9 +81,16 @@ export function ModalHistoryProvider({ children }: { children: ReactNode }) {
   const unregister = useCallback((id: string) => {
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
+  const dismissTop = useCallback(() => {
+    const topEntry = entriesRef.current.at(-1);
+    if (!topEntry) return false;
+    if (topEntry.canDismiss()) topEntry.close();
+    return true;
+  }, []);
+
   const modalHistory = useMemo(
-    () => ({ register, unregister }),
-    [register, unregister],
+    () => ({ register, unregister, dismissTop }),
+    [register, unregister, dismissTop],
   );
 
   useEffect(() => {
