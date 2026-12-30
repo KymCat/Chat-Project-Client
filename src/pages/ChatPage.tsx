@@ -3205,10 +3205,11 @@ export function ChatPage() {
     needsComposerFocusRef.current = isChatOpen;
   }, [activeRoomId, isChatOpen]);
 
+  const isMemberProfileOpen = viewedMemberProfile !== null;
   useLayoutEffect(() => {
-    if (!isChatOpen) return;
+    if (!isChatOpen && !isMemberProfileOpen) return;
 
-    const handleChatRoomShortcut = (event: KeyboardEvent) => {
+    const handleChatShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== "Escape" && event.key !== "Tab") return;
 
@@ -3216,11 +3217,11 @@ export function ChatPage() {
         if (event.repeat) return;
         event.preventDefault();
         if (dismissTopModal?.() || document.querySelector('[aria-modal="true"]')) return;
-        handleCloseRoom();
+        if (isChatOpen) handleCloseRoom();
         return;
       }
 
-      if (event.shiftKey || !needsComposerFocusRef.current || document.querySelector('[aria-modal="true"]')) return;
+      if (!isChatOpen || event.shiftKey || !needsComposerFocusRef.current || document.querySelector('[aria-modal="true"]')) return;
 
       const composer = chatWorkspaceRef.current
         ?.querySelector<HTMLInputElement>(".terminal-message-input:not(:disabled)");
@@ -3232,9 +3233,9 @@ export function ChatPage() {
       }
     };
 
-    window.addEventListener("keydown", handleChatRoomShortcut);
-    return () => window.removeEventListener("keydown", handleChatRoomShortcut);
-  }, [dismissTopModal, handleCloseRoom, isChatOpen]);
+    window.addEventListener("keydown", handleChatShortcut);
+    return () => window.removeEventListener("keydown", handleChatShortcut);
+  }, [dismissTopModal, handleCloseRoom, isChatOpen, isMemberProfileOpen]);
 
   const moveRoomAvatarPage = useCallback((offset: number) => {
     setRoomAvatarPage((current) => Math.min(
