@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "../styles/chat.css";
 import { useAuth } from "../app/AuthProvider";
@@ -201,48 +201,11 @@ function getTerminalIdentity(
   return `${nickname}-${shortId}`;
 }
 
-function TerminalTypedCommand({ command }: { command: string }) {
-  const prefersReducedMotion = useReducedMotion();
-  const [displayedCommand, setDisplayedCommand] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setDisplayedCommand(command);
-      setIsTyping(false);
-      return;
-    }
-
-    let characterIndex = 0;
-    setDisplayedCommand("");
-    setIsTyping(true);
-
-    const intervalId = window.setInterval(() => {
-      characterIndex += 1;
-      setDisplayedCommand(command.slice(0, characterIndex));
-
-      if (characterIndex >= command.length) {
-        window.clearInterval(intervalId);
-        setIsTyping(false);
-      }
-    }, 24);
-
-    return () => window.clearInterval(intervalId);
-  }, [command, prefersReducedMotion]);
-
+function TerminalSectionCommand({ command }: { command: string }) {
   return (
-    <p className="terminal-section-command" aria-label={`$ ${command}`}>
+    <p className="terminal-section-command">
       <span aria-hidden="true">$</span>{" "}
-      <span className="terminal-typed-text" aria-hidden="true">
-        {displayedCommand}
-        <i
-          className={isTyping
-            ? "terminal-typing-cursor typing"
-            : "terminal-typing-cursor settling"}
-        >
-          █
-        </i>
-      </span>
+      <span className="terminal-command-text">{command}</span>
     </p>
   );
 }
@@ -505,6 +468,7 @@ export function ChatPage() {
   } | null>(null);
   const [navigationNotice, setNavigationNotice] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const dashboardTabsRef = useRef<HTMLElement>(null);
   const [roomSearchQuery, setRoomSearchQuery] = useState("");
   const [isMessageSearchOpen, setIsMessageSearchOpen] = useState(false);
   const [messageSearchQuery, setMessageSearchQuery] = useState("");
@@ -3241,6 +3205,13 @@ export function ChatPage() {
     ));
   };
 
+  useLayoutEffect(() => {
+    if (isChatOpen || chatNavigation.roomId !== null || document.activeElement !== document.body) return;
+
+    dashboardTabsRef.current?.querySelector<HTMLButtonElement>("button.active")
+      ?.focus({ preventScroll: true });
+  }, [chatNavigation.roomId, isChatOpen]);
+
   const handleDashboardKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (isChatOpen
       || event.defaultPrevented
@@ -3391,7 +3362,7 @@ export function ChatPage() {
           </div>
         </div>
 
-        <nav className="chat-gallery-tabs" aria-label="채팅 메뉴">
+        <nav ref={dashboardTabsRef} className="chat-gallery-tabs" aria-label="채팅 메뉴">
           <button
             className={activeGalleryTab === "joined" ? "active" : ""}
             type="button"
@@ -3399,7 +3370,6 @@ export function ChatPage() {
             aria-label="참여 중인 채팅방"
             aria-current={activeGalleryTab === "joined" ? "page" : undefined}
           >
-            {activeGalleryTab === "joined" && <motion.span className="chat-tab-indicator" layoutId="chat-gallery-tab" />}
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M5.5 5.5h13A2.5 2.5 0 0 1 21 8v7a2.5 2.5 0 0 1-2.5 2.5H11L6 21v-3.5h-.5A2.5 2.5 0 0 1 3 15V8a2.5 2.5 0 0 1 2.5-2.5Z" />
             </svg>
@@ -3418,7 +3388,6 @@ export function ChatPage() {
             aria-label="참여 가능한 채팅방"
             aria-current={activeGalleryTab === "available" ? "page" : undefined}
           >
-            {activeGalleryTab === "available" && <motion.span className="chat-tab-indicator" layoutId="chat-gallery-tab" />}
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M5.5 5.5h9A2.5 2.5 0 0 1 17 8v2M11 17.5H9L5 21v-3.5A2.5 2.5 0 0 1 3 15V8a2.5 2.5 0 0 1 2.5-2.5M18 13v8M14 17h8" />
             </svg>
@@ -3434,7 +3403,6 @@ export function ChatPage() {
               : "친구"}
             aria-current={activeGalleryTab === "friends" ? "page" : undefined}
           >
-            {activeGalleryTab === "friends" && <motion.span className="chat-tab-indicator" layoutId="chat-gallery-tab" />}
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M14 19v-1.2c0-2.1-1.7-3.8-3.8-3.8H6.8A3.8 3.8 0 0 0 3 17.8V19M8.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 11a3 3 0 1 0 0-6M17 14c2.3 0 4 1.7 4 4v1" />
             </svg>
@@ -3463,18 +3431,13 @@ export function ChatPage() {
           </div>
         )}
 
-        <AnimatePresence initial={false} mode="wait">
         {activeGalleryTab === "joined" && (
-          <motion.section
+          <section
             key="joined"
             className="joined-room-gallery"
             aria-label="참여 중인 채팅방"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -2 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
           >
-            <TerminalTypedCommand command="rooms --joined" />
+            <TerminalSectionCommand command="rooms --joined" />
             {isLoadingRooms && (
               <p className="room-list-status">채팅방을 불러오는 중...</p>
             )}
@@ -3510,7 +3473,7 @@ export function ChatPage() {
                     const isActive = room.roomId === activeRoomId && isChatOpen;
                     const sessionNumber = roomAvatarPage * ROOM_AVATARS_PER_PAGE + index + 1;
                     return (
-                      <motion.button
+                      <button
                         className={[
                           "terminal-room-session-row",
                           isActive ? "active" : "",
@@ -3520,12 +3483,6 @@ export function ChatPage() {
                         onClick={() => handleOpenRoom(room.roomId)}
                         aria-label={`${room.type === "DIRECT" ? "1대1" : "그룹"} 채팅방 ${roomName} 열기`}
                         aria-current={isActive ? "true" : undefined}
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: 0.14,
-                          delay: prefersReducedMotion ? 0 : 0.18 + index * 0.025,
-                        }}
                       >
                         <span className="terminal-session-cursor" aria-hidden="true">
                           {isActive ? ">" : ""}
@@ -3556,7 +3513,7 @@ export function ChatPage() {
                             ? `● ${room.unreadCount > 99 ? "99+" : room.unreadCount}`
                             : "-"}
                         </span>
-                      </motion.button>
+                      </button>
                     );
                   })}
                 </div>
@@ -3585,20 +3542,16 @@ export function ChatPage() {
                 )}
               </nav>
             )}
-          </motion.section>
+          </section>
         )}
 
         {activeGalleryTab === "available" && (
-          <motion.section
+          <section
             key="available"
             className="available-room-section"
             aria-label="참여 가능한 채팅방"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -2 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
           >
-            <TerminalTypedCommand command="rooms --discover" />
+            <TerminalSectionCommand command="rooms --discover" />
             <label className="terminal-search-command" htmlFor="room-search">
               <span>$</span> scan --name
             </label>
@@ -3638,8 +3591,8 @@ export function ChatPage() {
             && filteredAvailableRooms.length === 0 && (
               <p className="room-list-status">검색 결과가 없습니다.</p>
           )}
-          {filteredAvailableRooms.map((room, index) => (
-            <motion.button
+          {filteredAvailableRooms.map((room) => (
+            <button
               className="available-room-card"
               key={room.roomId}
               type="button"
@@ -3647,12 +3600,6 @@ export function ChatPage() {
               disabled={joiningRoomId !== null}
               aria-haspopup="dialog"
               aria-label={`${room.name} 참여 가능 채팅방`}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.14,
-                delay: prefersReducedMotion ? 0 : 0.18 + Math.min(index, 7) * 0.025,
-              }}
             >
               <span className="room-card-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none">
@@ -3663,22 +3610,18 @@ export function ChatPage() {
                 <strong>{room.name}</strong>
                 <small>참여하기</small>
               </span>
-            </motion.button>
+            </button>
           ))}
-          </motion.section>
+          </section>
         )}
 
         {activeGalleryTab === "friends" && (
-          <motion.section
+          <section
             key="friends"
             className="friends-section"
             aria-label="친구"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -2 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
           >
-            <TerminalTypedCommand command="friends --list" />
+            <TerminalSectionCommand command="friends --list" />
             <nav className="friend-panel-tabs" aria-label="친구 목록 구분">
               <button
                 className={friendPanelTab === "accepted" ? "active" : ""}
@@ -3743,11 +3686,8 @@ export function ChatPage() {
             )}
 
             {!isLoadingActiveFriendPanel && !activeFriendPanelError && friendPanelTab === "accepted" && (
-              <motion.div
+              <div
                 className="terminal-friend-list"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16 }}
               >
                 {friends.length === 0 ? (
                   <p className="friend-list-status">아직 연결된 친구가 없습니다.</p>
@@ -3799,7 +3739,7 @@ export function ChatPage() {
                     </div>
                   </article>
                 ))}
-              </motion.div>
+              </div>
             )}
 
             {!isLoadingActiveFriendPanel && !activeFriendPanelError && friendPanelTab === "received" && (
@@ -3913,11 +3853,8 @@ export function ChatPage() {
             {!isLoadingActiveFriendPanel
               && !activeFriendPanelError
               && friendPanelTab === "blocked" && (
-              <motion.div
+              <div
                 className="terminal-friend-list"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
               >
                 {blockedMembers.length === 0 ? (
                   <p className="friend-list-status">차단한 회원이 없습니다.</p>
@@ -3956,11 +3893,10 @@ export function ChatPage() {
                     </button>
                   </article>
                 ))}
-              </motion.div>
+              </div>
             )}
-          </motion.section>
+          </section>
         )}
-        </AnimatePresence>
 
       </aside>
 

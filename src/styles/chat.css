@@ -3506,15 +3506,6 @@
   background: transparent;
 }
 
-.chat-gallery-tabs .chat-tab-indicator {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: 14px;
-  background: #8291ff;
-  box-shadow: 0 8px 26px rgba(89, 104, 216, 0.35);
-}
-
 .chat-gallery-tabs > button.active {
   color: #0d0f14;
 }
@@ -5218,16 +5209,10 @@
   background: #101517;
 }
 
-.chat-gallery-tabs .chat-tab-indicator {
-  inset: -1px;
-  border: 1px solid #5da874;
-  border-radius: 6px;
-  background: rgba(74, 139, 94, 0.14);
-  box-shadow: none;
-}
-
 .chat-gallery-tabs > button.active {
+  border-color: #5da874;
   color: #bff4cd;
+  background: #192522;
 }
 
 .chat-gallery-tabs svg {
@@ -6195,26 +6180,8 @@
 }
 
 /* Low-fatigue terminal feedback */
-.terminal-section-command > .terminal-typed-text {
+.terminal-section-command > .terminal-command-text {
   color: #778e80;
-}
-
-.terminal-typing-cursor {
-  display: inline-block;
-  width: 0.72em;
-  margin-left: 2px;
-  color: #76d993;
-  font-style: normal;
-  line-height: 1;
-  vertical-align: -0.05em;
-}
-
-.terminal-typing-cursor.typing {
-  animation: terminal-cursor-blink 720ms steps(1, end) infinite;
-}
-
-.terminal-typing-cursor.settling {
-  animation: terminal-cursor-settle 640ms steps(1, end) 2 forwards;
 }
 
 .terminal-tab-output {
@@ -6265,18 +6232,6 @@
   }
 }
 
-@keyframes terminal-cursor-settle {
-  0%,
-  48% {
-    opacity: 1;
-  }
-
-  49%,
-  100% {
-    opacity: 0;
-  }
-}
-
 @keyframes terminal-unread-arrival {
   0% {
     opacity: 0.5;
@@ -6309,10 +6264,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .terminal-typing-cursor {
-    display: none;
-  }
-
   .terminal-session-unread.has-unread,
   .terminal-session-open em,
   .message.is-latest-message > .message-content {
